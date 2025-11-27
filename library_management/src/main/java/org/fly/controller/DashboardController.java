@@ -1,14 +1,12 @@
 package org.fly.controller;
 
 import lombok.extern.slf4j.Slf4j;
-import org.fly.entity.BorrowRecord;
 import org.fly.entity.HotBook;
 import org.fly.entity.Result;
 import org.fly.service.DashboardService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -19,6 +17,30 @@ public class DashboardController {
     @Autowired
     private DashboardService dashboardService;
 
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    // 定义状态的key
+    private static final String OPEN_STATUS = "status";
+
+    //设置图书馆开放状态
+    @PostMapping("/{status}")
+    public Result setStatus(@PathVariable Integer status) {
+        stringRedisTemplate.opsForValue().set(OPEN_STATUS, status.toString());
+        log.info("设置图书馆开放状态 {}" , status == 1 ? "开放" : "关闭");
+        return Result.success();
+    }
+
+    //获取图书馆开放状态
+    @GetMapping("/status")
+    public Result getStatus() {
+        log.info("获取图书馆开放状态");
+        String status = stringRedisTemplate.opsForValue().get(OPEN_STATUS);
+        if (status == null || status.isEmpty()) {
+            status = String.valueOf(0);
+        }
+        return Result.success(status);
+    }
     //获取图书总数
     @GetMapping("/bookCount")
     public Result getBookCount() {
