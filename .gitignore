@@ -1,0 +1,12 @@
+/logback/
+
+# Logs
+*.log
+logs/
+
+# Build outputs
+target/
+build/
+
+# 前端依赖忽略
+frontend/node_modules/
