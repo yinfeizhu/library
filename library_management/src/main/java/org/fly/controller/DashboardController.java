@@ -21,21 +21,23 @@ public class DashboardController {
     private StringRedisTemplate stringRedisTemplate;
 
     // 定义状态的key
-    private static final String OPEN_STATUS = "status";
+    public static final String OPEN_STATUS = "status";
 
     //设置图书馆开放状态
     @PostMapping("/{status}")
     public Result setStatus(@PathVariable Integer status) {
-        stringRedisTemplate.opsForValue().set(OPEN_STATUS, status.toString());
         log.info("设置图书馆开放状态 {}" , status == 1 ? "开放" : "关闭");
+        stringRedisTemplate.opsForValue().set(OPEN_STATUS, status.toString());
         return Result.success();
     }
 
     //获取图书馆开放状态
     @GetMapping("/status")
     public Result getStatus() {
-        log.info("获取图书馆开放状态");
         String status = stringRedisTemplate.opsForValue().get(OPEN_STATUS);
+        if (status != null) {
+            log.info("获取图书馆开放状态{}", status.equals("1")  ? "开放" : "关闭");
+        }
         if (status == null || status.isEmpty()) {
             status = String.valueOf(0);
         }

@@ -160,6 +160,12 @@
             <artifactId>jedis</artifactId>
             <version>3.7.0</version>
         </dependency>
+        <!-- json字符串转化工具 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+            <version>1.2.83</version>
+        </dependency>
     </dependencies>
 
     <build>

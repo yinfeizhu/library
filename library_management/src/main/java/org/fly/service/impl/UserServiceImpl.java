@@ -8,6 +8,7 @@ import org.fly.mapper.UserMapper;
 import org.fly.service.UserService;
 import org.fly.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,11 +17,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.fly.controller.DashboardController.OPEN_STATUS;
+
 @Slf4j
 @Service
 public class UserServiceImpl implements UserService {
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
     @Override
     public PageResult<User> selectPage(Integer page, Integer pageSize, String name, Integer readerType) {
@@ -74,11 +80,15 @@ public class UserServiceImpl implements UserService {
     public LoginInfo login(User user) {
         //1.根据用户名和密码查询用户
         User dbUser = userMapper.getByUserData(user);
+        String status = stringRedisTemplate.opsForValue().get(OPEN_STATUS);
         //2.判断用户是否存在,如果存在
         if (dbUser != null) {
             //判断用户是否冻结
             if (dbUser.getStatus() == 0) {
                 throw new RuntimeException("用户被冻结");
+            }else if (status == null || status.equals("0") && dbUser.getRole() == 1) {
+                //如果用户不是管理员，并且图书馆维护中，则不允许登录
+                throw new RuntimeException("图书馆维护中，请稍后再试");
             }
             //3.生成jwt 令牌
             Map<String, Object> claims = new HashMap<>();

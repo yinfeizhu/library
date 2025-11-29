@@ -1,6 +1,7 @@
 package org.fly.controller;
 
 import lombok.extern.slf4j.Slf4j;
+import org.fly.common.anno.Log;
 import org.fly.entity.Announcement;
 import org.fly.entity.Result;
 import org.fly.service.AnnouncementService;
@@ -57,6 +58,7 @@ public class AnnouncementController {
     public Result getLatestThree() {
         log.info("查询最新的三条公告");
         List<Announcement> threeList = announcementService.getLatestThree();
+        log.info("最新三条公告：{}", threeList);
         return Result.success(threeList);
     }
 }

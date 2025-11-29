@@ -6,6 +6,7 @@ import org.fly.entity.Result;
 import org.fly.entity.User;
 import org.fly.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,6 +18,8 @@ public class LoginController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
     //登录
     @PostMapping("/login")
     public Result login(@RequestBody User user) {
