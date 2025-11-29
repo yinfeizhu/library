@@ -68,7 +68,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
     @Override
     public List<Announcement> getLatestThree() {
         log.info("查询最新的三条公告");
-        String key = "latestThree:list";
+        String key = "list:notice:latestThree";
 
         try {
             //1.先从Redis中获取数据

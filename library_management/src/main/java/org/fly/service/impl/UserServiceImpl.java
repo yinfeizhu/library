@@ -28,6 +28,15 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
+    //登出
+    @Override
+    public void logout() {
+        String key = "online:count";
+        //1.redis在线用户减一
+        stringRedisTemplate.opsForValue().decrement(key);
+
+    }
+
     @Override
     public PageResult<User> selectPage(Integer page, Integer pageSize, String name, Integer readerType) {
         //1.设置分页参数
@@ -96,8 +105,16 @@ public class UserServiceImpl implements UserService {
             claims.put("username", dbUser.getUserName());
             claims.put("role", dbUser.getRole());
             String jwt = JwtUtils.generateToken(claims);
-            log.info("生成令牌：{}", jwt);
             log.info("员工登录成功，员工响应数据：{},{},{},{},{}", dbUser.getId(), dbUser.getUserName(), dbUser.getName(), dbUser.getRole(), jwt);
+            String val = stringRedisTemplate.opsForValue().get("online:count");
+            //redis中在线人数加一
+            if (val != null && val.compareTo("0") < 0) {
+                stringRedisTemplate.opsForValue().set("online:count", "1");
+            }
+            else {
+                stringRedisTemplate.opsForValue().increment("online:count");//redis中在线人数加一
+            }
+            //返回登录信息，基于位置匹配对象参数实现封装
             return new LoginInfo(dbUser.getId(), dbUser.getUserName(), dbUser.getName(), dbUser.getRole(), jwt);
         }
         //4.员工不存在，返回null

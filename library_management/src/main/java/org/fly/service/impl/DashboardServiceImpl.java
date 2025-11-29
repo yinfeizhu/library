@@ -50,6 +50,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
         return total;
     }
+
     //即将到期的借阅记录
     @Override
     public Object getSoonExpire() {
@@ -66,6 +67,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
         return soonExpire;
     }
+
     //热门借阅图书
     @Override
     public List<HotBook> getHotBookData() {
@@ -75,7 +77,7 @@ public class DashboardServiceImpl implements DashboardService {
     //推荐图书
     @Override
     public List<HotBook> getRecommendBookData() {
-        String key = "recommend:books";
+        String key = "list:recommend:books";
         // 缓存命中：直接返回缓存数据
         List<String> jsonList = stringRedisTemplate.opsForList().range(key, 0, 2);
         if (jsonList != null && !jsonList.isEmpty()) {
@@ -159,8 +161,6 @@ public class DashboardServiceImpl implements DashboardService {
 
         return recommendBooks;
     }
-
-
 
     //获取超时借阅记录数
     @Override

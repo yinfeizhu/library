@@ -7,12 +7,11 @@ import org.fly.entity.User;
 import org.fly.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
+@RequestMapping
 public class LoginController {
 
     @Autowired
@@ -38,5 +37,22 @@ public class LoginController {
         log.info("用户注册：{}", user);
         userService.add(user);
         return Result.success();
+    }
+
+    //退出登录
+    @PostMapping("/logout")
+    public Result logout() {
+        log.info("用户退出登录");
+        //销毁令牌
+        userService.logout();
+        return Result.success();
+
+    }
+    //获取登录人数
+    @GetMapping("/onlineCount")
+    public Result getOnlineCount() {
+        log.info("获取登录人数");
+        String count = stringRedisTemplate.opsForValue().get("online:count");
+        return Result.success(count);
     }
 }

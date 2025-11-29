@@ -8,6 +8,8 @@ import org.fly.entity.User;
 import java.util.List;
 
 public interface UserService {
+    void logout();
+
     PageResult<User> selectPage(Integer page, Integer pageSize, String name, Integer readerType);
 
     void add(User user) throws Exception;
