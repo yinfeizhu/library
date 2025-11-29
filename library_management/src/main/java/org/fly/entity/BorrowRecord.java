@@ -1,5 +1,6 @@
 package org.fly.entity;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import java.time.LocalDateTime;
 
@@ -15,8 +16,11 @@ public class BorrowRecord {
     private Integer id; // 借阅ID
     private Integer bookAdminId; // 图书ID
     private Integer readerId; // 读者ID
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime borrowTime; // 借书时间
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime dueTime; // 应还时间
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime returnTime; // 实际归还时间
     private Integer operatorId; // 操作员ID
 

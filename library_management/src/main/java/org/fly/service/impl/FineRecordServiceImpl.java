@@ -73,7 +73,8 @@ public class FineRecordServiceImpl implements FineRecordService {
     @Scheduled(cron = "0 0 0 * * ?")
     public void checkOverdue() {
         //1.查询所有的借阅记录
-        List<BorrowRecord> records = borrowRecordMapper.selectPage(null, null, null);
+        List<BorrowRecord> records = borrowRecordMapper.selectPage(
+                null, null, null,null );
         for (BorrowRecord record : records) {
             //1.判断还书时间是否为空，处理为空的情况
             if (record.getReturnTime() == null && record.getDueTime().isBefore(LocalDateTime.now())) {

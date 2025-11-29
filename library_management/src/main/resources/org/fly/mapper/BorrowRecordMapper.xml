@@ -22,6 +22,9 @@
                  <if test="bookTitle != null and bookTitle != ''">
                      and br2.title like concat('%',#{bookTitle},'%')
                  </if>
+                 <if test="readerId != null and readerId != '' ">
+                    and br.reader_id = #{readerId}
+                 </if>
         </where>
         order by br.borrow_time desc
     </select>

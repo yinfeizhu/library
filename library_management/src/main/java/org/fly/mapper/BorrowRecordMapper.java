@@ -5,12 +5,12 @@ import org.fly.entity.BorrowRecord;
 import org.fly.entity.HotBook;
 
 import java.util.List;
-import java.util.Map;
 
 @Mapper
 public interface BorrowRecordMapper {
     //分页查询
-    List<BorrowRecord> selectPage(String readerName, String bookBarcode, String bookTitle);
+    List<BorrowRecord> selectPage(
+            String readerName, String bookBarcode, String bookTitle,Integer readerId);
     //添加
     void add(BorrowRecord borrowRecord);
     //删除
