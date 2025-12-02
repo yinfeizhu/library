@@ -4,11 +4,9 @@ import com.alibaba.fastjson.JSON;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import lombok.extern.slf4j.Slf4j;
-import org.fly.entity.BookAdmin;
-import org.fly.entity.BorrowRecord;
-import org.fly.entity.PageResult;
-import org.fly.entity.User;
+import org.fly.entity.*;
 import org.fly.mapper.BookAdminMapper;
+import org.fly.mapper.BookReaderMapper;
 import org.fly.mapper.BorrowRecordMapper;
 import org.fly.mapper.UserMapper;
 import org.fly.service.BorrowRecordService;
@@ -34,6 +32,9 @@ public class BorrowRecordServiceImpl implements BorrowRecordService {
     private UserMapper userMapper;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
+    @Autowired
+    private BookReaderMapper bookReaderMapper;
+
     //分页查询
     @Override
     public PageResult<BorrowRecord> selectPage(
@@ -73,9 +74,50 @@ public class BorrowRecordServiceImpl implements BorrowRecordService {
         //3.3获取图书状态
         if (book != null && book.getStatus() == 1) {
             book.setStatus(2);
+            //3.4更新图书
+            bookAdminMapper.update(book);
+            //4.0获取图书元数据表book_reader的ID
+            String bookCode = book.getBookCode();
+            BookReader bookReader = bookReaderMapper.getByBookCode(bookCode);
+            String hotBookId = bookReader.getId().toString();
+            //4.更新缓存中热门图书借阅信息，缓存中的ID为图书元数据ID
+            //4.1根据元数据ID更新热门图书排行榜的数据到Redis的sorted:hotBooks
+            //4.1.1获取指定元素的score
+            Double score = stringRedisTemplate.opsForZSet().score(
+                    "sorted:hotBooks", hotBookId);
+            if (score != null) {
+                //4.1.2更新缓存中热门图书排行榜的数据
+                stringRedisTemplate.opsForZSet().incrementScore(
+                        "sorted:hotBooks", hotBookId, 1);
+            } else {
+                //4.1.3添加图书数据到排行榜
+                stringRedisTemplate.opsForZSet().add(
+                        "sorted:hotBooks", hotBookId, 1);
+            }
+            //4.2更新缓存中完整热门图书信息
+            String jsonBook =stringRedisTemplate.opsForValue()
+                    .get("hotBook:info:" + hotBookId);
+            if (jsonBook != null){
+                //4.2.1不为空转化为Java对象
+                HotBook hotBook = JSON.parseObject(jsonBook, HotBook.class);
+                //4.2.2让count加1
+                hotBook.setCount(hotBook.getCount() + 1);
+                //4.2.3转化为JSON字符串
+                String json = JSON.toJSONString(hotBook);
+                //4.2.4更新缓存
+                stringRedisTemplate.opsForValue().set("hotBook:info:" + hotBookId, json);
+            }else {
+                //4.2.4如果为空，则需要再次查询MySQL把获取的数据更新到Redis的hotBook:info:
+                HotBook newhotBook = borrowRecordMapper.getHotBookById(hotBookId);
+                if (newhotBook != null){
+                    //4.2.5转化为JSON字符串
+                    String json = JSON.toJSONString(newhotBook);
+                    //4.2.6更新缓存
+                    stringRedisTemplate.opsForValue().set("hotBook:info:" + hotBookId, json);
+                }else
+                {throw new RuntimeException("图书不存在");}
+            }
         }
-        //3.4更新图书
-        bookAdminMapper.update(book);
     }
 
     //借阅请求添加到Redis

@@ -11,13 +11,13 @@ import org.fly.mapper.BorrowRecordMapper;
 import org.fly.mapper.UserMapper;
 import org.fly.service.DashboardService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -71,10 +71,80 @@ public class DashboardServiceImpl implements DashboardService {
     //热门借阅图书
     @Override
     public List<HotBook> getHotBookData() {
-        return borrowRecordMapper.getHotBookData();
+
+        String key = "sorted:hotBooks";
+        //1. 从Redis的sorted set中获取前四名热门图书
+        Set<ZSetOperations.TypedTuple<String>> jsonTop4 =
+                stringRedisTemplate.opsForZSet().reverseRangeWithScores(key, 0, 3);
+        //2. 缓存没有数据去mysql查询数据，同时批量存储数据到缓存
+        if (jsonTop4 == null || jsonTop4.isEmpty()){
+            log.info("从数据库中获取数据");
+            //2.1获取热门图书
+            List<HotBook> hotBooks = borrowRecordMapper.getHotBookData();
+            //2.2遍历热门图书，转为JSON字符串,再存入Redis的String
+            // 构建String的key-value Map：key="hotBook:info:{bookId}", value=图书JSON
+            Map<String, String> bookInfoMap = new HashMap<>();
+            for (HotBook book : hotBooks) {
+                String infoKey = "hotBook:info:" + book.getBookId(); // 唯一key
+                bookInfoMap.put(infoKey, JSON.toJSONString(book)); // 图书完整信息JSON
+            }
+            //2.3 批量存储数据到Redis
+            stringRedisTemplate.opsForValue().multiSet(bookInfoMap);
+            //2.4 批量设置过期时间（24小时）
+            stringRedisTemplate.executePipelined((RedisCallback<Void>)
+                    connection -> {
+                for (String key2 : bookInfoMap.keySet()) {
+                    connection.keyCommands().expire(key2.getBytes(),   60 *60);
+                }
+                return null;
+            });
+            // 获取bookId作为member ，获取count作为score ，存入到Redis的sorted set中
+            // 2.5 使用Set<TypedTuple<String>>存储热门图书的ID与count
+            Set<ZSetOperations.TypedTuple<String>> typedTuples = new HashSet<>();
+            for (HotBook book : hotBooks) {
+                String bookIdStr = book.getBookId().toString();
+                Double count = book.getCount().doubleValue();
+                // 2.6创建TypedTuple对象（元素+分数）
+                ZSetOperations.TypedTuple<String> tuple =
+                        ZSetOperations.TypedTuple.of(bookIdStr, count);
+                typedTuples.add(tuple);
+            }
+            // 2.7 批量添加到Sorted Set
+            stringRedisTemplate.opsForZSet().add(key, typedTuples);
+            //2.8.只返回前四条数据
+            return hotBooks.stream()
+                    .limit(4) // 只取前4条
+                    .collect(Collectors.toList());
+        }
+
+        //定义列表存储4本热门图书
+        List<HotBook> listTop4 = new ArrayList<>();
+        //3.缓存中有数据，获取ID和score,用于从Redis的String中获取完整热门图书信息
+        for (ZSetOperations.TypedTuple<String> tuple : jsonTop4) {
+            // 3.1 提取Sorted Set中的数据：图书ID（String→Long）、借阅次数（Double→Integer）
+            String bookId = tuple.getValue(); // member是图书ID字符串（比如"1"）
+            // score转成借阅次数
+            //String borrowCount = tuple.getScore().toString();
+
+            // 3.2 根据图书ID查Redis String的完整图书信息
+            String bookInfoKey = "hotBook:info:" + bookId; // String缓存的key（比如"hotBook:info:1"）
+            String bookInfoJson = stringRedisTemplate.opsForValue().get(bookInfoKey);
+
+            // 3.3 JSON字符串转成Java对象（HotBook）
+            HotBook hotBook = JSON.parseObject(bookInfoJson, HotBook.class);
+
+            // 3.4 添加到
+            if (hotBook != null) {
+                listTop4.add(hotBook);
+            }
+        }
+
+        return listTop4;
+
     }
 
     //推荐图书
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public List<HotBook> getRecommendBookData() {
         String key = "list:recommend:books";
@@ -86,8 +156,8 @@ public class DashboardServiceImpl implements DashboardService {
                     .map(json -> JSON.parseObject(json, HotBook.class))
                     .collect(Collectors.toList());
         }
-        // 缓存没有数据去mysql查询
-        List<HotBook> hotBooks = borrowRecordMapper.getHotBookData();
+        // 没有数据则调用上面getHotBookData()的获取Redis的"sorted:hotBooks"
+        List<HotBook> hotBooks = getHotBookData();
         List<HotBook> recommendBooks = new ArrayList<>();
         Set<String> recommendedTitles = new HashSet<>(); // 已推荐的书名
         Set<String> hotBookTitles = new HashSet<>();     // 热门图书标题集合（防止推荐热门书）
@@ -134,6 +204,7 @@ public class DashboardServiceImpl implements DashboardService {
                             }
 
                             HotBook recommendBook = new HotBook();
+                            recommendBook.setBookId(Long.valueOf(book.getId()));
                             recommendBook.setBookTitle(title);
                             recommendBook.setBookAuthor(book.getBookAuthor());
                             recommendBook.setBookCover(book.getCoverImage());
@@ -152,10 +223,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .collect(Collectors.toList());
                 stringRedisTemplate.opsForList().leftPushAll(key, list );
                 log.info("推荐图书数据已经保存到缓存中：{}", recommendBooks);
-                stringRedisTemplate.expire(key, 12 * 60 * 60 * 1000, TimeUnit.MILLISECONDS);
-            } else {
-                // 缓存空结果防止缓存穿透
-                stringRedisTemplate.opsForValue().set(key + ":empty", "empty", 3 * 60 * 1000, TimeUnit.MILLISECONDS);
+                stringRedisTemplate.expire(key, 2 * 60 * 60 , TimeUnit.SECONDS);
             }
         }
 

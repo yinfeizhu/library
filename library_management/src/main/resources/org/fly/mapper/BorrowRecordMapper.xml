@@ -68,20 +68,39 @@
           AND due_time >= NOW()
           AND due_time &lt; DATE_ADD(NOW(), INTERVAL 3 DAY)
     </select>
-
+    <!--    统计热门图书-->
     <select id="getHotBookData" resultType="org.fly.entity.HotBook">
-        select br2.title as book_title,
-               ba.author as book_author,
-               br2.cover_image as book_cover,
-               br2.description as book_description,
-               count(br.id) as count
-        from borrow_record br
-                 left join book_admin ba on br.book_admin_id = ba.id
-                 left join book_reader br2 on ba.book_code=br2.code
-        group by br2.title,ba.author,br2.cover_image,br2.description order by count desc limit 4;
+        select
+            br2.id as book_id,
+            br2.title as book_title,
+            ba.author as book_author,
+            br2.cover_image as book_cover,
+            br2.description as book_description,
+            count(br.id) as count  -- 无借阅记录时，count为0
+        from book_reader br2  -- 主表：所有图书
+                 left join book_admin ba on br2.code = ba.book_code  -- 关联图书管理员信息
+                 left join borrow_record br on ba.id = br.book_admin_id  -- 关联借阅记录（可能无）
+        group by br2.id, br2.title, ba.author, br2.cover_image, br2.description
+        order by count desc
     </select>
+
 
     <select id="getOverdue" resultType="java.lang.Object">
         select count(1) as overdue from borrow_record where return_time is null and due_time &lt; now()
+    </select>
+    <!--    根据ID获取热门图书-->
+    <select id="getHotBookById" resultType="org.fly.entity.HotBook">
+        select
+            br2.id as book_id,
+            br2.title as book_title,
+            ba.author as book_author,
+            br2.cover_image as book_cover,
+            br2.description as book_description,
+            count(br.id) as count  -- 无借阅记录时，count为0
+        from book_reader br2  -- 主表：所有图书
+                 left join book_admin ba on br2.code = ba.book_code  -- 关联图书管理员信息
+                 left join borrow_record br on ba.id = br.book_admin_id  -- 关联借阅记录（可能无）
+        where br2.id=#{bookCode}
+        group by br2.id, br2.title, ba.author, br2.cover_image, br2.description
     </select>
 </mapper>

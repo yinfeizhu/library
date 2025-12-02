@@ -25,4 +25,6 @@ public interface BorrowRecordMapper {
     List<HotBook> getHotBookData();
     //获取超期借阅
     Object getOverdue();
+
+    HotBook getHotBookById(String bookCode);
 }

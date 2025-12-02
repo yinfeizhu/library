@@ -22,4 +22,7 @@ public interface BookReaderMapper {
     BookReader getById(Integer id);
 
     List<Map<String, Object>> selectBookTypeData();
+
+    //根据书籍编号查询
+    BookReader getByBookCode(String bookCode);
 }

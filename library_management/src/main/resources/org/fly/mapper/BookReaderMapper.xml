@@ -97,4 +97,8 @@
             from book_reader
             group by category
     </select>
+    <!--    根据书籍code查询书籍-->
+    <select id="getByBookCode" resultMap="BaseResultMap">
+        select * from book_reader where code=#{bookCode}
+    </select>
 </mapper>
