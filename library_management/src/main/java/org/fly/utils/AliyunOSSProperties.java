@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "aliyun.oss")// 指定配置文件的前缀
 public class AliyunOSSProperties {
-    private String endpoint;// 阿里云OSS的endpoint
-    private String bucketName;// 阿里云OSS的bucketName
-    private String region;// 阿里云OSS的区域
+    private String endpoint;// 阿里云OSS的网络入口，存的是OSS服务接入地址
+    private String bucketName;// 阿里云OSS的仓库名也是存储空间名
+    private String region;// 阿里云OSS的地域信息
 }
