@@ -6,12 +6,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.fly.entity.*;
 import org.fly.mapper.UserMapper;
 import org.fly.service.UserService;
+import org.fly.utils.CurrentHolder;
 import org.fly.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -28,15 +28,7 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
-    //登出
-    @Override
-    public void logout() {
-        String key = "online:count";
-        //1.redis在线用户减一
-        stringRedisTemplate.opsForValue().decrement(key);
-
-    }
-
+    //分页查询
     @Override
     public PageResult<User> selectPage(Integer page, Integer pageSize, String name, Integer readerType) {
         //1.设置分页参数
@@ -47,7 +39,7 @@ public class UserServiceImpl implements UserService {
         Page<User> p = (Page<User>) rows;
         return new PageResult<User>(p.getTotal(), p.getResult());
     }
-
+    //添加
     @Override
     public void add(User user) throws Exception{
         //1.设置创建时间和更新时间
@@ -64,7 +56,7 @@ public class UserServiceImpl implements UserService {
         //2.调用readerMapper添加
         userMapper.add(user);
     }
-
+    //修改
     @Override
     public void update(User user) throws Exception {
         //1.设置更新时间
@@ -73,17 +65,19 @@ public class UserServiceImpl implements UserService {
         log.info("修改的完整参数：{}", user);
         userMapper.update(user);
     }
-
+    //批量删除
     @Override
     public void deleteByIds(List<Integer> ids) {
         userMapper.deleteByIds(ids);
     }
 
+    //根据id查询用户
     @Override
     public User getById(Integer id) {
         return userMapper.getById(id);
     }
 
+    //登录
     @Transactional
     @Override
     public LoginInfo login(User user) {
@@ -106,14 +100,8 @@ public class UserServiceImpl implements UserService {
             claims.put("role", dbUser.getRole());
             String jwt = JwtUtils.generateToken(claims);
             log.info("员工登录成功，员工响应数据：{},{},{},{},{}", dbUser.getId(), dbUser.getUserName(), dbUser.getName(), dbUser.getRole(), jwt);
-            String val = stringRedisTemplate.opsForValue().get("online:count");
-            //redis中在线人数加一
-            if (val != null && val.compareTo("0") < 0) {
-                stringRedisTemplate.opsForValue().set("online:count", "1");
-            }
-            else {
-                stringRedisTemplate.opsForValue().increment("online:count");//redis中在线人数加一
-            }
+            String key = "online:users:";
+            stringRedisTemplate.opsForSet().add(key,"user:" + dbUser.getId());
             //返回登录信息，基于位置匹配对象参数实现封装
             return new LoginInfo(dbUser.getId(), dbUser.getUserName(), dbUser.getName(), dbUser.getRole(), jwt);
         }
@@ -121,6 +109,15 @@ public class UserServiceImpl implements UserService {
         return null;
     }
 
+    //登出
+    @Override
+    public void logout() {
+        //1.获取当前用户 id
+        Integer id = CurrentHolder.getCurrentUserId();
+        //2.redis在线用户信息删除
+        stringRedisTemplate.opsForSet().remove(
+                "online:users:", "user:" + id);
+    }
     //修改密码
     @Override
     public void updatePassword(ChangePassword changePassword) {
@@ -135,5 +132,23 @@ public class UserServiceImpl implements UserService {
             //4.密码错误
             throw new RuntimeException("旧密码错误");
         }
+    }
+
+    //获取登录人数
+    @Override
+    public String getOnlineCount() {
+        //1.判断redis中的个人信息是否存在
+        Integer id = CurrentHolder.getCurrentUserId();
+        Long count = stringRedisTemplate.opsForSet().size("online:users:");
+        if (count == null) {
+            count = 0L;
+        }
+        if (Boolean.FALSE.equals(stringRedisTemplate.opsForSet()
+                .isMember("online:users:", "user:" + id)))
+        { //2.存在则返回在线人数
+            stringRedisTemplate.opsForSet().add("online:users:", "user:" + id);
+            return String.valueOf(count + 1);
+        }
+        return String.valueOf(count);
     }
 }

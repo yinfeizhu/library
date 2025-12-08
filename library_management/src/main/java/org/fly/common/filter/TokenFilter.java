@@ -35,8 +35,13 @@ public class TokenFilter implements Filter {
             requestURI.contains("/image")||
             requestURI.contains("/css") ||
             requestURI.contains("/js")||
-            requestURI.contains("/favicon.ico")) {
+            requestURI.contains("/favicon.ico")||
+            requestURI.endsWith("/favicon.ico")) {
             log.info("静态资源请求，放行");
+            filterChain.doFilter(request, response);
+            return;
+        } else if (requestURI.contains("ws")) {
+            log.info("websocket请求，放行");
             filterChain.doFilter(request, response);
             return;
         }

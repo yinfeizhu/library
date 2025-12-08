@@ -27,7 +27,7 @@ spring:
       port: 6379            #redis服务器端口默认6379
       password: 123456
       database: 8
-      timeout: 3000 # 默认3秒
+      timeout: 10000 # 默认3秒
       lettuce:
         pool:
           max-active: 8      # 最大连接数

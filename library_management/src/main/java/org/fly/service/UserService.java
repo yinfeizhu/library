@@ -23,4 +23,6 @@ public interface UserService {
     LoginInfo login(User user);
 
     void updatePassword(ChangePassword changePassword);
+
+    String getOnlineCount();
 }

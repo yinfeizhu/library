@@ -30,11 +30,13 @@ public class BorrowRecordServiceImpl implements BorrowRecordService {
     private FineRecordHandler fineRecordHandler;
     @Autowired
     private UserMapper userMapper;
+
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
     @Autowired
     private BookReaderMapper bookReaderMapper;
-
+    @Autowired
+    private NotificationService notificationService;
     //分页查询
     @Override
     public PageResult<BorrowRecord> selectPage(
@@ -130,7 +132,7 @@ public class BorrowRecordServiceImpl implements BorrowRecordService {
             //如果size大于3则提示请求频繁稍后申请
             throw new RuntimeException("系统繁忙请稍后申请");
         }else {
-            //设置借书时间
+            //2.设置借书时间
             borrowRecord.setBorrowTime(LocalDateTime.now());
             //应还时间如果为空，则设置当前时间+30天
             if (borrowRecord.getDueTime() == null) {
@@ -138,19 +140,21 @@ public class BorrowRecordServiceImpl implements BorrowRecordService {
             } else {
                 borrowRecord.setDueTime(borrowRecord.getDueTime());
             }
-            //获取读者姓名和联系电话
+            //3.获取读者姓名和联系电话
             User user = userMapper.getById(borrowRecord.getReaderId());
             borrowRecord.setReaderName(user.getName());
             borrowRecord.setReaderPhone(user.getPhone());
-            //获取图书条码号
+            //4.获取图书条码号
             BookAdmin book = bookAdminMapper.getById(borrowRecord.getBookAdminId());
             borrowRecord.setBookBarcode(book.getBarcode());
-            //把数据转为json字符串
+            borrowRecord.setBookTitle(book.getBookTitle());
+            //5.把数据转为json字符串添加到Redis
             String json = JSON.toJSONString(borrowRecord);
-            //添加到Redis
             stringRedisTemplate.opsForList().rightPush(key, json);
+            //6. 发送WebSocket通知
+            List<BorrowRecord> borrowQueue = getBorrowQueue();
+            notificationService.sendAdminBorrowQueue(borrowQueue);
         }
-
     }
 
     //获取借阅队列
@@ -188,7 +192,8 @@ public class BorrowRecordServiceImpl implements BorrowRecordService {
                 }
             }
         }
-
+        List<BorrowRecord> borrowQueue = getBorrowQueue();
+        notificationService.sendAdminBorrowQueue(borrowQueue);
     }
     //还书请求添加到Redis
     @Override

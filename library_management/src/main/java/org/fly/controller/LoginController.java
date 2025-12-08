@@ -52,7 +52,8 @@ public class LoginController {
     @GetMapping("/onlineCount")
     public Result getOnlineCount() {
         log.info("获取登录人数");
-        String count = stringRedisTemplate.opsForValue().get("online:count");
-        return Result.success(count);
+        return Result.success(
+                userService.getOnlineCount()
+        );
     }
 }

@@ -73,11 +73,13 @@ public class DashboardServiceImpl implements DashboardService {
     public List<HotBook> getHotBookData() {
 
         String key = "sorted:hotBooks";
-        //1. 从Redis的sorted set中获取前四名热门图书
+        //1. 从Redis的sorted set中获取前四名热门图书排行
         Set<ZSetOperations.TypedTuple<String>> jsonTop4 =
                 stringRedisTemplate.opsForZSet().reverseRangeWithScores(key, 0, 3);
+        // 检查是否有任意热门图书信息键
+        Set<String> keys = stringRedisTemplate.keys("hotBook:info:*");
         //2. 缓存没有数据去mysql查询数据，同时批量存储数据到缓存
-        if (jsonTop4 == null || jsonTop4.isEmpty()){
+        if (jsonTop4 == null || jsonTop4.isEmpty() || keys.isEmpty()){
             log.info("从数据库中获取数据");
             //2.1获取热门图书
             List<HotBook> hotBooks = borrowRecordMapper.getHotBookData();
@@ -152,12 +154,13 @@ public class DashboardServiceImpl implements DashboardService {
         List<String> jsonList = stringRedisTemplate.opsForList().range(key, 0, 2);
         if (jsonList != null && !jsonList.isEmpty()) {
             log.info("从缓存中获取数据：{}", jsonList);
+            Collections.reverse(jsonList);//反转字符列表
             return jsonList.stream()
                     .map(json -> JSON.parseObject(json, HotBook.class))
                     .collect(Collectors.toList());
         }
         // 没有数据则调用上面getHotBookData()的获取Redis的"sorted:hotBooks"
-        List<HotBook> hotBooks = getHotBookData();
+        List<HotBook> hotBooks = getHotBookData();// 获取热门图书
         List<HotBook> recommendBooks = new ArrayList<>();
         Set<String> recommendedTitles = new HashSet<>(); // 已推荐的书名
         Set<String> hotBookTitles = new HashSet<>();     // 热门图书标题集合（防止推荐热门书）
