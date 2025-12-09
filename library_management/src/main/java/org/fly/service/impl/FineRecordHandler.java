@@ -62,12 +62,15 @@ public class FineRecordHandler {
         if (existing != null && existing.getStatus() == 1) {
             fineRecordMapper.update(fineRecord);
             log.info("该借阅记录已存在罚款记录,执行罚款更新，{}", fineRecord);
-        }else{
+        }else if (existing != null && existing.getStatus() ==2) {
+            log.info("该借阅记录完成了罚款支付{}{}",existing.getId(), existing.getReaderName());
+        } else if (existing != null && existing.getStatus() ==3) {
+            log.info("该借阅记录完成了罚款减免{}{}",existing.getId(), existing.getReaderName());
+        }else {
             fineRecordMapper.add(fineRecord);
             log.info("创建罚款记录成功，{}", fineRecord);
         }
 
     }
-
 
 }
