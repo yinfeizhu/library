@@ -59,7 +59,7 @@ public class FineRecordHandler {
 
         }
         FineRecord existing = fineRecordMapper.getByBorrowId(record.getId());
-        if (existing != null) {
+        if (existing != null && existing.getStatus() == 1) {
             fineRecordMapper.update(fineRecord);
             log.info("该借阅记录已存在罚款记录,执行罚款更新，{}", fineRecord);
         }else{

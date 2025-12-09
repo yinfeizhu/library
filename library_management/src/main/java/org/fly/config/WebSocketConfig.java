@@ -16,7 +16,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
         // 1. 启用内存消息代理，前缀为/topic的消息会被代理转发（发布/订阅模式）
-        config.enableSimpleBroker("/topic");
+        config.enableSimpleBroker("/topic")
+                .setHeartbeatValue(new long[]{30000, 30000});// 心跳间隔
         // 2. 客户端发送消息到服务器的前缀（可选，用于区分应用内消息）
         config.setApplicationDestinationPrefixes("/app");
     }

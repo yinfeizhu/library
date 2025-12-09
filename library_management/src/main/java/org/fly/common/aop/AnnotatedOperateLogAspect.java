@@ -41,7 +41,7 @@ public class AnnotatedOperateLogAspect {
         olog.setAdminId(getCurrentUserEmpId());// 当前用户ID
         olog.setOperationTime(LocalDateTime.now());// 操作时间
         olog.setOperationTarget(getOperationTarget(joinPoint));// 操作目标：0其它, 1管理员图书, 2读者图书, 3借阅记录, 4罚款记录, 5用户信息
-        olog.setOperationType(getOperationType(joinPoint));// 1增2删3改
+        olog.setOperationType(getOperationType(joinPoint));// 1增2删3改4还5借 0其他
         olog.setMethodParams(Arrays.toString(joinPoint.getArgs()));// 参数任意类型任意大小
         olog.setIpAddress(getClientIpAddress());// IP地址
         olog.setReturnResult(result!=null?result.toString():null);// 返回结果

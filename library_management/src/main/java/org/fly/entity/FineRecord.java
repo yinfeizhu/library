@@ -49,7 +49,7 @@ public class FineRecord {
     private Integer borrowId;// 借阅记录 Id
     private BigDecimal amount; // 罚款金额
     private FineReason reason; // 罚款原因
-    private Integer status; // 罚款状态，默认未支付
+    private Integer status; // 罚款状态，1未支付
     private LocalDateTime createTime; // 创建时间
     private LocalDateTime updateTime; // 更新时间
 
