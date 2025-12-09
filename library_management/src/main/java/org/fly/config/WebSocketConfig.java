@@ -1,9 +1,12 @@
 package org.fly.config;
 
 import org.fly.common.interceptor.StompAuthInterceptor;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -17,7 +20,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void configureMessageBroker(MessageBrokerRegistry config) {
         // 1. 启用内存消息代理，前缀为/topic的消息会被代理转发（发布/订阅模式）
         config.enableSimpleBroker("/topic")
-                .setHeartbeatValue(new long[]{30000, 30000});// 心跳间隔
+                .setHeartbeatValue(new long[]{30000, 30000})// 心跳间隔
+                .setTaskScheduler(heartBeatScheduler());// 心跳任务调度器
         // 2. 客户端发送消息到服务器的前缀（可选，用于区分应用内消息）
         config.setApplicationDestinationPrefixes("/app");
     }
@@ -37,5 +41,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registration.interceptors(new StompAuthInterceptor());
     }
 
+    // 创建心跳用的TaskScheduler
+    @Bean
+    public TaskScheduler heartBeatScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);// 线程池大小
+        scheduler.setThreadNamePrefix("ws-heartbeat-");// 线程名称前缀
+        scheduler.initialize();// 初始化
+        return scheduler;// 返回
+    }
 
 }
