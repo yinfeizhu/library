@@ -1,5 +1,6 @@
 package org.fly.utils;
 
+//当前用户
 public class CurrentHolder {
 
     private static final ThreadLocal<Integer> CURRENT_USERID = new ThreadLocal<>();
