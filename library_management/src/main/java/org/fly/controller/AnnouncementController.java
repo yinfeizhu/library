@@ -1,7 +1,6 @@
 package org.fly.controller;
 
 import lombok.extern.slf4j.Slf4j;
-import org.fly.common.anno.Log;
 import org.fly.entity.Announcement;
 import org.fly.entity.Result;
 import org.fly.service.AnnouncementService;

@@ -1,7 +1,6 @@
 package org.fly.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import org.fly.entity.CountNum;
 import org.fly.entity.User;
 
 import java.util.List;

@@ -1,9 +1,12 @@
 package org.fly.service.impl;
 
+import org.fly.entity.ChangePassword;
+import org.fly.entity.LoginInfo;
+import org.fly.entity.PageResult;
+import org.fly.entity.User;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import lombok.extern.slf4j.Slf4j;
-import org.fly.entity.*;
 import org.fly.mapper.UserMapper;
 import org.fly.service.UserService;
 import org.fly.utils.CurrentHolder;

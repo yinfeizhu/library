@@ -3,8 +3,6 @@ package org.fly.service;
 import org.fly.entity.OperateLog;
 import org.fly.entity.PageResult;
 
-import java.util.List;
-
 public interface OperatorLogService {
     void add(OperateLog olog);
 
