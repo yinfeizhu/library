@@ -46,9 +46,7 @@ mybatis:
     # 配置数据库字段与实体类属性的映射关系,符合驼峰命名规则时，数据会自动封装
     map-underscore-to-camel-case: true
 
-
-
-#配置事务管理日志级别
+#配置事务@Transactional 管理日志级别
 logging:
   level:
     org.springframework.jdbc.support.JdbcTransactionManager: debug
