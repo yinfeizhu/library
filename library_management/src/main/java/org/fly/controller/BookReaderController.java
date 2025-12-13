@@ -1,5 +1,6 @@
 package org.fly.controller;
 
+import com.aliyun.oss.AliyunOSSOperator;
 import lombok.extern.slf4j.Slf4j;
 import org.fly.common.anno.Log;
 import org.fly.entity.BookReaderParams;
@@ -7,7 +8,6 @@ import org.fly.entity.BookReader;
 import org.fly.entity.PageResult;
 import org.fly.entity.Result;
 import org.fly.service.BookReaderService;
-import org.fly.utils.AliyunOSSOperator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;

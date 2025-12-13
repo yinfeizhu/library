@@ -11,8 +11,10 @@ import java.util.Map;
 
 public class JwtUtils {
     private static final String SECRET_KEY = "Fly6Fly6Fly6Fly6Fly6Fly6Fly6Fly6"; // 需要至少256位（32字符）
-    private static final long EXPIRATION_TIME = 12 * 60 * 60 * 1000;
+    private static final long EXPIRATION_TIME = 60 * 60 * 1000; // 令牌有效期1小时
 
+    // 定义黑名单
+    private static final String BLACKLIST_KEY = "blacklist:";
     // 创建安全的密钥
     private static final SecretKey key = Keys.hmacShaKeyFor(
             SECRET_KEY.getBytes(StandardCharsets.UTF_8)
@@ -37,4 +39,9 @@ public class JwtUtils {
                 .parseClaimsJws(token)
                 .getBody();
     }
+    // 令牌加入黑名单
+//    public static void addToBlacklist(String token) {
+//        stringRedisTemplate.opsForSet().add(BLACKLIST_KEY, token);
+//    }
+
 }

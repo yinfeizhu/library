@@ -6,7 +6,15 @@
       <list>
         <option value="$PROJECT_DIR$/lirbrary/pom.xml" />
         <option value="$PROJECT_DIR$/library_management/pom.xml" />
+        <option value="$PROJECT_DIR$/aliyun-oss-spring-boot-starter/pom.xml" />
+        <option value="$PROJECT_DIR$/aliyun-oss-spring-boot-autoconfigure/pom.xml" />
+        <option value="$PROJECT_DIR$/../../../../develop-summary/library-2.0/library_web_management/library_management/pom.xml" />
       </list>
+    </option>
+    <option name="ignoredFiles">
+      <set>
+        <option value="$PROJECT_DIR$/../../../../develop-summary/library-2.0/library_web_management/library_management/pom.xml" />
+      </set>
     </option>
   </component>
   <component name="ProjectRootManager" version="2" languageLevel="JDK_17" project-jdk-name="17" project-jdk-type="JavaSDK">

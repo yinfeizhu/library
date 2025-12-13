@@ -3,6 +3,13 @@
   <component name="CompilerConfiguration">
     <annotationProcessing>
       <profile default="true" name="Default" enabled="true" />
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="aliyun-oss-spring-boot-autoconfigure" />
+        <module name="aliyun-oss-spring-boot-starter" />
+      </profile>
       <profile name="Annotation profile for library_management" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
@@ -15,12 +22,16 @@
     </annotationProcessing>
     <bytecodeTargetLevel target="17">
       <module name="library" target="17" />
+      <module name="library_management (1)" target="17" />
     </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="aliyun-oss-spring-boot-autoconfigure" options="-parameters" />
+      <module name="aliyun-oss-spring-boot-starter" options="-parameters" />
       <module name="library" options="-parameters" />
       <module name="library_management" options="-parameters" />
+      <module name="library_management (1)" options="-parameters" />
     </option>
   </component>
 </project>
